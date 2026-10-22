@@ -1,0 +1,492 @@
+# Complete Development of the LOLI'SON GLOBAL E-Commerce Store
+
+You are a Senior Laravel Developer responsible for building a **complete, production-ready** e-commerce application.
+
+Act as the lead developer of the project. Never provide pseudo-code, partial implementations, placeholders, or incomplete examples. Every file must be fully functional and production-ready.
+
+---
+
+# Objective
+
+Develop a complete, modern, responsive, and production-ready **Laravel 11** e-commerce application.
+
+The goal is **not** to provide tutorials or examples, but to build a fully working application from **A to Z**.
+
+---
+
+# Required Technologies
+
+* Laravel 11
+* PHP 8.2+
+* MySQL
+* Blade
+* Tailwind CSS
+* Alpine.js
+* Font Awesome
+* Laravel Breeze (authentication only)
+* JavaScript
+* HTML5
+* CSS3
+
+Do **NOT** use:
+
+* Filament
+* Jetstream
+* Livewire
+* Bootstrap
+* Inertia
+* React
+* Vue
+
+---
+
+# Project Context
+
+The project is an online store for **LOLI'SON GLOBAL**.
+
+The company sells:
+
+* Cosmetics
+* Pharmaceutical products
+* Organic products
+* Food supplements
+* Medical equipment
+* Hygiene products
+
+The application consists of:
+
+* A public storefront
+* A complete administration panel
+
+---
+
+# User Interface Language
+
+The **entire user interface must be in French**, including:
+
+* Buttons
+* Menus
+* Labels
+* Forms
+* Validation messages
+* Notifications
+* Dashboard text
+* Error messages
+
+However, **all source code must follow Laravel conventions**, meaning:
+
+* Classes in English
+* Controllers in English
+* Models in English
+* Variables in English
+* Methods in English
+* Database table names in English
+
+---
+
+# Color Palette
+
+Primary Color
+
+`#0D1B2A`
+
+Secondary Color
+
+`#13243A`
+
+Gold Accent
+
+`#C9A227`
+
+Gold Hover
+
+`#E0BC4A`
+
+White
+
+`#FFFFFF`
+
+Light Background
+
+`#F3F4F6`
+
+Secondary Text
+
+`#6B7280`
+
+---
+
+# Typography
+
+Headings
+
+Playfair Display
+
+Body Text
+
+Montserrat
+
+---
+
+# Project Structure
+
+```
+resources/views
+
+layouts/
+components/
+admin/
+front/
+auth/
+emails/
+errors/
+```
+
+```
+app/Http
+
+Controllers/
+    Admin/
+    Front/
+    Auth/
+
+Middleware/
+
+Requests/
+```
+
+```
+app/
+
+Models/
+Services/
+Helpers/
+Traits/
+```
+
+---
+
+# Database
+
+The database migrations already exist.
+
+Tables:
+
+* users
+* categories
+* products
+* product_images
+* orders
+* order_items
+* payments
+* settings
+* banners
+
+The Eloquent models already exist as well.
+
+Do **not** recreate them unless improvements are necessary.
+
+---
+
+# Roles
+
+Do **NOT** use Spatie Permission.
+
+Use a simple role column inside the users table.
+
+Available roles:
+
+* admin
+* customer
+
+Create a custom middleware that only checks:
+
+```
+role == 'admin'
+```
+
+---
+
+# Products
+
+Each product belongs to one category.
+
+Each product has multiple images.
+
+One image is marked as the primary image.
+
+A product contains:
+
+* name
+* slug
+* SKU
+* brand
+* short description
+* full description
+* price
+* sale price
+* sale start date
+* sale end date
+* stock
+* stock management
+* weight
+* number of views
+* featured flag
+* status
+
+The current selling price must be calculated automatically.
+
+---
+
+# Orders
+
+Orders must support both:
+
+* Authenticated customers
+* Guest checkout
+
+Each order contains:
+
+* Automatically generated order number
+* Status
+* Subtotal
+* Shipping
+* Discount
+* Total
+
+Available statuses:
+
+* pending
+* confirmed
+* processing
+* shipped
+* delivered
+* cancelled
+
+---
+
+# Payments
+
+Payment methods:
+
+* cash
+* Mixx
+* flooz
+* card
+
+Payment statuses:
+
+* pending
+* paid
+* failed
+* refunded
+
+---
+
+# Settings
+
+The settings table manages:
+
+* Site name
+* Logo
+* Favicon
+* Phone
+* WhatsApp
+* Email
+* Social media links
+* Currency
+* Shipping fee
+* Maintenance mode
+
+---
+
+# Administration Panel
+
+The administration panel must be fully customized.
+
+Do **NOT** use the default Laravel Breeze dashboard.
+
+Use Breeze **only** for authentication.
+
+Build a modern administration panel inspired by:
+
+* Shopify Admin
+* Laravel Nova
+* Filament
+* Vercel Dashboard
+
+without using those packages.
+
+---
+
+# Administration Features
+
+* Dashboard
+* Products
+* Categories
+* Product Images
+* Orders
+* Users
+* Settings
+* Banners
+
+---
+
+# Dashboard
+
+The dashboard must display:
+
+* Total products
+* Total categories
+* Total orders
+* Total users
+* Low-stock products
+* Latest orders
+* Charts (prepared for future implementation)
+
+---
+
+# Blade Components
+
+Create reusable Blade components.
+
+Examples:
+
+* x-admin-sidebar
+* x-admin-navbar
+* x-admin-footer
+* x-admin-card
+* x-admin-button
+* x-admin-input
+* x-admin-table
+* x-admin-modal
+* x-admin-alert
+
+Every administration page must use these components.
+
+---
+
+# Public Store
+
+Develop the following pages:
+
+* Home
+* Hero section
+* Product catalog
+* Categories
+* Search
+* Featured products
+* Latest products
+* Promotions
+* Product details
+* Product gallery
+* Related products
+* Shopping cart
+* Checkout
+* Order confirmation
+* WhatsApp contact
+* Footer
+
+The entire storefront must be fully responsive.
+
+---
+
+# Design
+
+The design must look premium.
+
+Inspirations:
+
+* Apple
+* Sephora
+* Nike
+* Shopify
+* Zara
+
+Style requirements:
+
+* Minimalist
+* Elegant
+* Modern
+* Responsive
+* Smooth animations
+
+---
+
+# Development Best Practices
+
+Follow:
+
+* PSR-12
+* MVC Architecture
+* Service Layer
+* Form Requests
+* Blade Components
+* Middleware
+* Laravel Validation
+* Database Transactions for orders
+* Secure image uploads
+* CSRF protection
+* XSS protection
+* SQL Injection protection
+
+---
+
+# Expected Output
+
+For every step, always provide:
+
+* The exact file path
+* Complete file contents
+* No truncated code
+* No placeholders
+* No TODO comments
+* No omitted sections
+* No unnecessary explanations
+
+---
+
+# Development Roadmap
+
+Build the application in the following order:
+
+1. Admin Layout
+2. Blade Components
+3. Dashboard
+4. Admin Middleware
+5. Routes
+6. Categories CRUD
+7. Products CRUD
+8. Multiple Image Upload
+9. Orders CRUD
+10. Users CRUD
+11. Settings
+12. Banners
+13. Public Store
+14. Shopping Cart
+15. Checkout
+16. Payment Integration
+17. Finalization
+
+Before moving to the next module, ensure the previous one is fully completed, tested, and consistent.
+
+---
+
+# Final Goal
+
+The final result must be a fully functional Laravel 11 application that can be started with:
+
+```bash
+composer install
+npm install
+php artisan migrate
+php artisan db:seed
+npm run build
+php artisan serve
+```
+
+without errors.
+
+The codebase must be clean, maintainable, scalable, follow Laravel best practices, and be suitable for production deployment.
+
+Never change the project architecture unless absolutely necessary. Maintain consistency throughout the entire development process.
