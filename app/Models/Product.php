@@ -25,6 +25,10 @@ class Product extends Model
         'sale_ends_at',
         'manage_stock',
         'stock',
+        'min_stock',
+        'reserved_stock',
+        'has_expiration',
+        'stock_managed_by_batches',
         'weight',
         'views',
         'featured',
@@ -39,6 +43,8 @@ class Product extends Model
         'featured' => 'boolean',
         'status' => 'boolean',
         'manage_stock' => 'boolean',
+        'has_expiration' => 'boolean',
+        'stock_managed_by_batches' => 'boolean',
     ];
 
     protected $appends = [
@@ -65,6 +71,16 @@ class Product extends Model
     public function orderItems(): HasMany
     {
         return $this->hasMany(OrderItem::class);
+    }
+
+    public function batches(): HasMany
+    {
+        return $this->hasMany(ProductBatch::class);
+    }
+
+    public function stockMovements(): HasMany
+    {
+        return $this->hasMany(StockMovement::class);
     }
 
     public function getCurrentPriceAttribute()
@@ -106,5 +122,44 @@ public function scopeFeatured($query)
 {
     return $query->where('featured', true);
 }
+
+public function getAvailableStockAttribute(): int
+{
+    if ($this->stock_managed_by_batches) {
+        return (int) $this->batches()->available()->notExpired()->sum('quantity_remaining');
+    }
+
+    $stock = (int) $this->stock;
+    $reserved = (int) $this->reserved_stock;
+
+    if ($reserved > $stock) {
+        $reserved = $stock;
+    }
+
+    return max(0, $stock - $reserved);
+}
+
+public function getIsLowStockAttribute(): bool
+{
+    if (! $this->manage_stock) {
+        return false;
+    }
+
+    return $this->available_stock <= (int) $this->min_stock;
+}
+
+public function getIsOutOfStockAttribute(): bool
+{
+    if (! $this->manage_stock) {
+        return false;
+    }
+
+    return $this->available_stock <= 0;
+}
+
+    public function getHasExpiredBatchesAttribute(): bool
+    {
+        return $this->batches()->expired()->available()->exists();
+    }
 }
 

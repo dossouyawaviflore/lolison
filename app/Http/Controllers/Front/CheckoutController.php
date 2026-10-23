@@ -10,6 +10,7 @@ use App\Models\Payment;
 use App\Models\Product;
 use App\Models\Setting;
 use App\Services\CartService;
+use App\Services\StockService;
 use Illuminate\Http\Request;
 use Illuminate\Support\Facades\DB;
 use Illuminate\Support\Str;
@@ -17,10 +18,12 @@ use Illuminate\Support\Str;
 class CheckoutController extends Controller
 {
     protected CartService $cart;
+    protected StockService $stockService;
 
-    public function __construct(CartService $cart)
+    public function __construct(CartService $cart, StockService $stockService)
     {
         $this->cart = $cart;
+        $this->stockService = $stockService;
     }
 
     public function index()
@@ -65,6 +68,24 @@ class CheckoutController extends Controller
         try {
             DB::beginTransaction();
 
+            foreach ($cartItems as $item) {
+                $product = Product::where('id', $item['id'])->lockForUpdate()->firstOrFail();
+
+                if ($product->manage_stock) {
+                    if ($this->stockService->hasExpiredAvailableStock($product)) {
+                        DB::rollBack();
+                        return redirect()->back()->with('error', 'Le produit "' . $product->name . '" ne peut pas être commandé car il dispose de lots expirés. Veuillez retirer ce produit du panier.');
+                    }
+
+                    $available = $this->stockService->getAvailableStock($product);
+
+                    if ($available < $item['quantity']) {
+                        DB::rollBack();
+                        return redirect()->back()->with('error', 'Stock insuffisant pour "' . $product->name . '". Il ne reste que ' . $available . ' article(s).');
+                    }
+                }
+            }
+
             $order = Order::create([
                 'user_id' => auth()->id(),
                 'order_number' => 'CMD-' . strtoupper(Str::random(8)),
@@ -93,7 +114,7 @@ class CheckoutController extends Controller
                     'total' => $item['quantity'] * $item['price'],
                 ]);
 
-                if ($product->manage_stock) {
+                if ($product->manage_stock && ! $product->batches()->exists() && (int) $product->stock >= 0) {
                     $product->decrement('stock', $item['quantity']);
                 }
             }
@@ -106,11 +127,12 @@ class CheckoutController extends Controller
                 'status' => 'pending',
             ]);
 
-            AdminNotification::create([
-                'type' => 'new_order',
-                'message' => "Nouvelle commande de {$data['customer_name']} — {$order->order_number}",
-                'link' => route('admin.orders.show', $order),
-                'read' => false,
+            \App\Models\OrderStatusHistory::create([
+                'order_id' => $order->id,
+                'user_id' => auth()->id(),
+                'from_status' => null,
+                'to_status' => 'pending',
+                'note' => 'Commande créée',
             ]);
 
             DB::commit();

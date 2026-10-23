@@ -3,6 +3,7 @@
 namespace Database\Factories;
 
 use App\Models\OrderItem;
+use App\Models\Product;
 use Illuminate\Database\Eloquent\Factories\Factory;
 
 /**
@@ -10,15 +11,18 @@ use Illuminate\Database\Eloquent\Factories\Factory;
  */
 class OrderItemFactory extends Factory
 {
-    /**
-     * Define the model's default state.
-     *
-     * @return array<string, mixed>
-     */
+    protected $model = OrderItem::class;
+
     public function definition(): array
     {
+        $quantity = fake()->numberBetween(1, 5);
+        $price = fake()->numberBetween(1000, 20000);
+
         return [
-            //
+            'product_id' => Product::factory(),
+            'quantity' => $quantity,
+            'price' => $price,
+            'total' => $quantity * $price,
         ];
     }
 }

@@ -74,7 +74,8 @@
                     @if($order->status === 'pending') bg-yellow-100 text-yellow-800
                     @elseif($order->status === 'confirmed') bg-blue-100 text-blue-800
                     @elseif($order->status === 'processing') bg-indigo-100 text-indigo-800
-                    @elseif($order->status === 'shipped') bg-purple-100 text-purple-800
+                    @elseif($order->status === 'preparation') bg-purple-100 text-purple-800
+                    @elseif($order->status === 'shipped') bg-cyan-100 text-cyan-800
                     @elseif($order->status === 'delivered') bg-green-100 text-green-800
                     @elseif($order->status === 'cancelled') bg-red-100 text-red-800
                     @endif">
@@ -82,21 +83,58 @@
                 </span>
             </div>
 
-            <div class="space-y-2">
-                <p class="text-sm font-medium text-gray-700 mb-2">Changer le statut :</p>
-                @foreach(['pending', 'confirmed', 'processing', 'shipped', 'delivered', 'cancelled'] as $status)
-                    <form action="{{ route('admin.orders.status', [$order, $status]) }}" method="POST" class="inline-block w-full">
-                        @csrf
-                        <button type="submit" class="w-full text-left px-3 py-2 text-sm rounded-lg transition-colors
-                            {{ $order->status === $status ? 'bg-gold/10 text-gold font-semibold' : 'hover:bg-gray-50 text-gray-700' }}">
-                            {{ __('status.' . $status) }}
-                        </button>
-                    </form>
-                @endforeach
+            <form action="{{ route('admin.orders.status', $order) }}" method="POST" id="statusForm">
+                @csrf
+                <div class="mb-3">
+                    <label class="block text-sm font-medium text-gray-700 mb-1">Nouveau statut</label>
+                    <select name="status" id="statusSelect" class="w-full rounded-lg border-gray-300 text-sm">
+                        @foreach(['pending','confirmed','processing','preparation','shipped','delivered','cancelled'] as $st)
+                            <option value="{{ $st }}" @selected($st === $order->status)>{{ __('status.' . $st) }}</option>
+                        @endforeach
+                    </select>
+                </div>
+                <div class="mb-3">
+                    <label class="block text-sm font-medium text-gray-700 mb-1">Note (facultative)</label>
+                    <textarea name="note" rows="2" class="w-full rounded-lg border-gray-300 text-sm"></textarea>
+                </div>
+                <x-admin-button type="submit" class="w-full">Mettre à jour le statut</x-admin-button>
+            </form>
+            <p class="text-xs text-gray-500 mt-2">Le passage en <strong>En cours de traitement</strong> déduit automatiquement le stock et envoie un e-mail au client.</p>
+        </x-admin-card>
+
+        <x-admin-card title="Historique des statuts" icon="fas fa-history" class="mt-6">
+            <div class="space-y-3">
+                @forelse($order->statusHistories as $h)
+                    <div class="border-l-2 border-gold pl-3">
+                        <p class="text-sm font-medium">{{ __('status.' . $h->to_status) }} @if($h->from_status) <span class="text-gray-400">depuis {{ __('status.' . $h->from_status) }}</span> @endif</p>
+                        <p class="text-xs text-gray-500">{{ $h->created_at->format('d/m/Y H:i') }} @if($h->user) • {{ $h->user->name }} @endif</p>
+                        @if($h->note)<p class="text-xs text-gray-600">{{ $h->note }}</p>@endif
+                    </div>
+                @empty
+                    <p class="text-gray-500 text-sm">Aucun historique</p>
+                @endforelse
             </div>
         </x-admin-card>
 
-        <x-admin-card title="Paiement" icon="fas fa-credit-card">
+        <x-admin-card title="Lots affectés" icon="fas fa-layer-group" class="mt-6">
+            <div class="space-y-2 text-sm">
+                @php $hasBatch = false; @endphp
+                @foreach($order->items as $item)
+                    @foreach($item->batches as $ab)
+                        @php $hasBatch = true; @endphp
+                        <div class="flex justify-between">
+                            <span>{{ $item->product?->name }} - {{ $ab->batch?->batch_number }}</span>
+                            <span>{{ $ab->quantity }}</span>
+                        </div>
+                    @endforeach
+                @endforeach
+                @if(!$hasBatch)
+                    <p class="text-gray-500 text-sm">Aucun lot affecté (commande non déduite ou ancienne).</p>
+                @endif
+            </div>
+        </x-admin-card>
+
+        <x-admin-card title="Paiement" icon="fas fa-credit-card" class="mt-6">
             @if($order->payment)
                 <div class="space-y-2 text-sm">
                     <div class="flex justify-between">

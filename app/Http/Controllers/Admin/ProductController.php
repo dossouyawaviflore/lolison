@@ -32,6 +32,8 @@ class ProductController extends Controller
         $data['featured'] = $request->boolean('featured');
         $data['status'] = $request->boolean('status');
         $data['manage_stock'] = $request->boolean('manage_stock', true);
+        $data['has_expiration'] = $request->boolean('has_expiration');
+        $data['min_stock'] = (int) $request->input('min_stock', 5);
 
         $product = Product::create($data);
 
@@ -70,6 +72,8 @@ class ProductController extends Controller
         $data['featured'] = $request->boolean('featured');
         $data['status'] = $request->boolean('status');
         $data['manage_stock'] = $request->boolean('manage_stock', true);
+        $data['has_expiration'] = $request->boolean('has_expiration');
+        $data['min_stock'] = (int) $request->input('min_stock', 5);
 
         $product->update($data);
 

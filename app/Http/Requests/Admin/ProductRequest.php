@@ -29,6 +29,8 @@ class ProductRequest extends FormRequest
             'sale_ends_at' => ['nullable', 'date', 'after_or_equal:sale_starts_at'],
             'manage_stock' => ['boolean'],
             'stock' => ['nullable', 'integer', 'min:0'],
+            'min_stock' => ['nullable', 'integer', 'min:0'],
+            'has_expiration' => ['boolean'],
             'weight' => ['nullable', 'numeric', 'min:0'],
             'featured' => ['boolean'],
             'status' => ['boolean'],

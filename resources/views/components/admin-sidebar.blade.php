@@ -17,6 +17,18 @@
             <i class="fas fa-box w-5 text-center"></i>
             <span>Produits</span>
         </a>
+        <a href="{{ route('admin.batches.index') }}" class="flex items-center gap-3 px-4 py-3 rounded-lg transition-colors duration-200 {{ request()->routeIs('admin.batches.*') ? 'bg-white/10 text-gold' : 'text-gray-300 hover:bg-white/5 hover:text-white' }}">
+            <i class="fas fa-layer-group w-5 text-center"></i>
+            <span>Lots</span>
+        </a>
+        <a href="{{ route('admin.stocks.index') }}" class="flex items-center gap-3 px-4 py-3 rounded-lg transition-colors duration-200 {{ request()->routeIs('admin.stocks.*') ? 'bg-white/10 text-gold' : 'text-gray-300 hover:bg-white/5 hover:text-white' }}">
+            <i class="fas fa-warehouse w-5 text-center"></i>
+            <span>Stocks</span>
+        </a>
+        <a href="{{ route('admin.stocks.movements') }}" class="flex items-center gap-3 px-4 py-3 rounded-lg transition-colors duration-200 {{ request()->routeIs('admin.stocks.movements') ? 'bg-white/10 text-gold' : 'text-gray-300 hover:bg-white/5 hover:text-white' }}">
+            <i class="fas fa-history w-5 text-center"></i>
+            <span>Mouvements</span>
+        </a>
         <a href="{{ route('admin.orders.index') }}" class="flex items-center gap-3 px-4 py-3 rounded-lg transition-colors duration-200 {{ request()->routeIs('admin.orders.*') ? 'bg-white/10 text-gold' : 'text-gray-300 hover:bg-white/5 hover:text-white' }}">
             <i class="fas fa-shopping-cart w-5 text-center"></i>
             <span>Commandes</span>

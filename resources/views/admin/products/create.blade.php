@@ -64,6 +64,16 @@
                 </div>
 
                 <x-admin-input label="Stock" name="stock" type="number" value="{{ old('stock', 0) }}" />
+
+                <x-admin-input label="Seuil d'alerte (stock minimum)" name="min_stock" type="number" value="{{ old('min_stock', 5) }}" />
+
+                <div class="mb-4">
+                    <label class="block text-sm font-medium text-gray-700 mb-1">Péremption</label>
+                    <label class="inline-flex items-center gap-2">
+                        <input type="checkbox" name="has_expiration" value="1" class="rounded border-gray-300 text-gold focus:ring-gold">
+                        <span class="text-sm text-gray-700">Ce produit possède une date de péremption</span>
+                    </label>
+                </div>
             </div>
 
             <div class="mb-4">

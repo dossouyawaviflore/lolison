@@ -41,6 +41,10 @@
                         <a href="{{ route('admin.dashboard') }}" class="text-sm text-gray-600 hover:text-gold transition-colors">
                             <i class="fas fa-cog"></i>
                         </a>
+                    @else
+                        <a href="{{ route('orders.mine') }}" class="text-sm text-gray-600 hover:text-gold transition-colors" title="Mes commandes">
+                            <i class="fas fa-receipt"></i>
+                        </a>
                     @endif
                     <form method="POST" action="{{ route('logout') }}" class="inline">
                         @csrf

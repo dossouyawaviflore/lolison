@@ -10,6 +10,7 @@ use App\Http\Controllers\Admin\UserController;
 use App\Http\Controllers\Front\CartController;
 use App\Http\Controllers\Front\CheckoutController;
 use App\Http\Controllers\Front\HomeController;
+use App\Http\Controllers\Front\OrderTrackingController;
 use App\Http\Controllers\Front\ProductController as FrontProductController;
 use App\Http\Controllers\ProfileController;
 use Illuminate\Support\Facades\Route;
@@ -33,6 +34,10 @@ Route::get('/panier/nombre', [CartController::class, 'count'])->name('cart.count
 Route::get('/commander', [CheckoutController::class, 'index'])->name('checkout.index');
 Route::post('/commander/traiter', [CheckoutController::class, 'process'])->name('checkout.process');
 Route::get('/commande/{order:order_number}', [CheckoutController::class, 'confirmation'])->name('checkout.confirmation');
+
+// Order Tracking
+Route::get('/suivi-commande/{orderNumber}', [OrderTrackingController::class, 'track'])->name('orders.track');
+Route::middleware('auth')->get('/mes-commandes', [OrderTrackingController::class, 'myOrders'])->name('orders.mine');
 
 // Breeze Auth Routes (override dashboard redirect)
 Route::get('/dashboard', function () {
@@ -67,11 +72,22 @@ Route::prefix('admin')->name('admin.')->middleware(['auth', 'admin'])->group(fun
     Route::delete('/products/{product}/image/{imageId}', [ProductController::class, 'deleteImage'])->name('products.image.delete');
     Route::post('/products/{product}/image/{imageId}/primary', [ProductController::class, 'setPrimaryImage'])->name('products.image.primary');
 
+    // Batches
+    Route::resource('batches', \App\Http\Controllers\Admin\ProductBatchController::class)->parameters([
+        'batches' => 'batch'
+    ])->only(['index', 'create', 'store', 'show', 'destroy']);
+
+    // Stocks
+    Route::get('/stocks', [\App\Http\Controllers\Admin\StockController::class, 'index'])->name('stocks.index');
+    Route::get('/stocks/{product}', [\App\Http\Controllers\Admin\StockController::class, 'show'])->name('stocks.show');
+    Route::post('/stocks/{product}/adjust', [\App\Http\Controllers\Admin\StockController::class, 'adjust'])->name('stocks.adjust');
+    Route::get('/stock-mouvements', [\App\Http\Controllers\Admin\StockController::class, 'movements'])->name('stocks.movements');
+
     // Orders
     Route::resource('orders', OrderController::class)->parameters([
         'orders' => 'order'
     ])->only(['index', 'show', 'destroy']);
-    Route::post('/orders/{order}/status/{status}', [OrderController::class, 'updateStatus'])->name('orders.status');
+    Route::post('/orders/{order}/status', [OrderController::class, 'updateStatus'])->name('orders.status');
 
     // Users
     Route::resource('users', UserController::class)->parameters([

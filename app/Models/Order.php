@@ -51,6 +51,16 @@ class Order extends Model
         return $this->hasOne(Payment::class);
     }
 
+    public function statusHistories(): HasMany
+    {
+        return $this->hasMany(OrderStatusHistory::class)->orderByDesc('created_at');
+    }
+
+    public function stockMovements(): HasMany
+    {
+        return $this->hasMany(StockMovement::class);
+    }
+
     public function getBadgeColorAttribute()
 {
     return match ($this->status) {
