@@ -27,6 +27,8 @@ class Order extends Model
         'total',
         'status',
         'notes',
+        'stock_deducted_at',
+        'processing_notified_at',
     ];
 
     protected $casts = [
@@ -34,6 +36,8 @@ class Order extends Model
         'shipping' => 'decimal:2',
         'discount' => 'decimal:2',
         'total' => 'decimal:2',
+        'stock_deducted_at' => 'datetime',
+        'processing_notified_at' => 'datetime',
     ];
 
     public function user(): BelongsTo
@@ -62,15 +66,20 @@ class Order extends Model
     }
 
     public function getBadgeColorAttribute()
-{
-    return match ($this->status) {
-        'pending' => 'warning',
-        'confirmed' => 'info',
-        'processing' => 'primary',
-        'shipped' => 'secondary',
-        'delivered' => 'success',
-        'cancelled' => 'danger',
-        default => 'dark',
-    };
-}
+    {
+        return match ($this->status) {
+            'pending' => 'warning',
+            'confirmed' => 'info',
+            'processing', 'preparation' => 'primary',
+            'shipped' => 'secondary',
+            'delivered' => 'success',
+            'cancelled' => 'danger',
+            default => 'dark',
+        };
+    }
+
+    public function getStatusLabelAttribute(): string
+    {
+        return __('status.' . $this->status);
+    }
 }

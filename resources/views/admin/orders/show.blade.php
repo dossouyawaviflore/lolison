@@ -4,11 +4,16 @@
 @section('page_title', 'Commande ' . $order->order_number)
 
 @section('content')
+<div class="mb-4">
+    <x-admin-button href="{{ route('admin.orders.index') }}" variant="ghost" size="sm" icon="fas fa-arrow-left">
+        Retour à la liste des commandes
+    </x-admin-button>
+</div>
 <div class="grid grid-cols-1 lg:grid-cols-3 gap-6">
     <div class="lg:col-span-2 space-y-6">
         <x-admin-card title="Articles commandés" icon="fas fa-box">
             @if($order->items->count() > 0)
-                <x-admin-table :headers="['Produit', 'Prix', 'Quantité', 'Total']">
+                <x-admin-table :headers="['Produit', 'Prix', 'Quantité', 'Total']" :actions="false">
                     @foreach($order->items as $item)
                         <tr>
                             <td class="px-4 py-3">
@@ -68,6 +73,42 @@
     </div>
 
     <div class="space-y-6">
+        <x-admin-card title="Compte client (traçabilité)" icon="fas fa-user-shield">
+            @if($order->user)
+                <div class="space-y-2 text-sm">
+                    <div class="flex justify-between gap-3">
+                        <span class="text-gray-500">Nom du compte</span>
+                        <span class="font-medium text-right">{{ $order->user->name }}</span>
+                    </div>
+                    <div class="flex justify-between gap-3">
+                        <span class="text-gray-500">Email</span>
+                        <span class="font-medium text-right break-all">{{ $order->user->email }}</span>
+                    </div>
+                    <div class="flex justify-between gap-3">
+                        <span class="text-gray-500">Téléphone</span>
+                        <span class="font-medium text-right">{{ $order->user->phone ?? '—' }}</span>
+                    </div>
+                    <div class="flex justify-between gap-3">
+                        <span class="text-gray-500">Ville</span>
+                        <span class="font-medium text-right">{{ $order->user->city ?? '—' }}</span>
+                    </div>
+                    <div class="flex justify-between gap-3">
+                        <span class="text-gray-500">Membre depuis</span>
+                        <span class="font-medium text-right">{{ $order->user->created_at->format('d/m/Y') }}</span>
+                    </div>
+                    <div class="flex justify-between gap-3">
+                        <span class="text-gray-500">Commande passée le</span>
+                        <span class="font-medium text-right">{{ $order->created_at->format('d/m/Y H:i') }}</span>
+                    </div>
+                    <a href="{{ route('admin.users.edit', $order->user) }}" class="mt-2 inline-flex items-center gap-2 text-xs font-semibold text-gold hover:text-gold-hover">
+                        <i class="fas fa-arrow-up-right-from-square"></i> Voir la fiche du client
+                    </a>
+                </div>
+            @else
+                <p class="text-gray-500 text-sm">Commande passée sans compte (invité).</p>
+            @endif
+        </x-admin-card>
+
         <x-admin-card title="Statut de la commande" icon="fas fa-truck">
             <div class="mb-4">
                 <span class="px-3 py-1.5 rounded-full text-sm font-medium

@@ -7,6 +7,7 @@ use App\Http\Requests\Auth\LoginRequest;
 use Illuminate\Http\RedirectResponse;
 use Illuminate\Http\Request;
 use Illuminate\Support\Facades\Auth;
+use Illuminate\Support\Str;
 use Illuminate\View\View;
 
 class AuthenticatedSessionController extends Controller
@@ -28,7 +29,18 @@ class AuthenticatedSessionController extends Controller
 
         $request->session()->regenerate();
 
-        return redirect()->intended(route('dashboard', absolute: false));
+        return redirect()->intended($this->intendedUrl($request));
+    }
+
+    protected function intendedUrl(Request $request): string
+    {
+        $redirect = $request->input('redirect');
+
+        if (is_string($redirect) && Str::startsWith($redirect, '/') && ! Str::startsWith($redirect, '//')) {
+            return $redirect;
+        }
+
+        return route('dashboard', absolute: false);
     }
 
     /**

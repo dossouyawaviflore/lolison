@@ -11,12 +11,12 @@
     @vite(['resources/css/app.css', 'resources/js/app.js'])
     @stack('styles')
 </head>
-<body class="font-sans antialiased bg-gray-100">
-    <div class="flex h-screen overflow-hidden">
+<body class="font-sans antialiased bg-[#f5f8f5] text-[#101310]">
+    <div class="flex min-h-screen">
         <x-admin-sidebar />
-        <div class="flex-1 flex flex-col overflow-hidden">
+        <div class="flex-1 flex flex-col min-w-0">
             <x-admin-navbar />
-            <main class="flex-1 overflow-y-auto p-6">
+            <main class="flex-1 p-4 md:p-6">
                 <x-admin-alert />
                 @yield('content')
             </main>
@@ -36,9 +36,9 @@
                     text: confirmMessage,
                     icon: 'warning',
                     showCancelButton: true,
-                    confirmButtonColor: '#C9A227',
+                    confirmButtonColor: '#079b3a',
                     cancelButtonColor: '#6B7280',
-                    confirmButtonText: 'Oui, supprimer',
+                    confirmButtonText: 'Confirmer',
                     cancelButtonText: 'Annuler',
                 }).then((result) => {
                     if (result.isConfirmed) {

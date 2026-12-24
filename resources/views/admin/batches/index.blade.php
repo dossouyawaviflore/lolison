@@ -57,7 +57,15 @@
                 <td class="px-4 py-3 @if($batch->quantity_remaining <= 0) text-red-600 font-semibold @endif">{{ $batch->quantity_remaining }}</td>
                 <td class="px-4 py-3 text-sm">{{ $batch->supplier ?? '-' }}</td>
                 <td class="px-4 py-3 text-right">
-                    <a href="{{ route('admin.batches.show', $batch) }}" class="p-2 rounded-lg text-gray-500 hover:text-blue-600 hover:bg-blue-50"><i class="fas fa-eye"></i></a>
+                    <div class="flex items-center justify-end gap-1">
+                        <a href="{{ route('admin.batches.show', $batch) }}" class="p-2 rounded-lg text-gray-500 hover:text-blue-600 hover:bg-blue-50 transition-all" title="Voir"><i class="fas fa-eye"></i></a>
+                        <a href="{{ route('admin.batches.edit', $batch) }}" class="p-2 rounded-lg text-gray-500 hover:text-gold hover:bg-gold/10 transition-all" title="Modifier"><i class="fas fa-edit"></i></a>
+                        <form action="{{ route('admin.batches.destroy', $batch) }}" method="POST" data-confirm="Supprimer le lot {{ $batch->batch_number }} ?">
+                            @csrf
+                            @method('DELETE')
+                            <button type="submit" class="p-2 rounded-lg text-gray-500 hover:text-red-600 hover:bg-red-50 transition-all" title="Supprimer"><i class="fas fa-trash"></i></button>
+                        </form>
+                    </div>
                 </td>
             </tr>
         @empty

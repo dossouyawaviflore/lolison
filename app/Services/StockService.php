@@ -15,15 +15,11 @@ class StockService
     public function getAvailableStock(Product $product): int
     {
         if ($product->stock_managed_by_batches) {
-            return (int) $product->batches()
-                ->available()
-                ->notExpired()
-                ->sum('quantity_remaining');
+            return (int) $product->batches()->available()->notExpired()->sum('quantity_remaining');
         }
 
         $stock = (int) $product->stock;
         $reserved = (int) $product->reserved_stock;
-
         if ($reserved > $stock) {
             $reserved = $stock;
         }
@@ -37,24 +33,27 @@ class StockService
             return false;
         }
 
-        if ($product->stock_managed_by_batches) {
-            return $product->batches()->expired()->available()->exists();
-        }
-
-        return false;
+        return $product->batches()->expired()->available()->exists();
     }
 
     public function ensureBatchTracking(Product $product): void
     {
         if ($product->batches()->exists()) {
-            $product->forceFill(['stock_managed_by_batches' => true])->save();
+            if (! $product->stock_managed_by_batches) {
+                $product->forceFill(['stock_managed_by_batches' => true])->save();
+            }
             return;
         }
 
         if ((int) $product->stock > 0) {
             DB::transaction(function () use ($product) {
+                $product = Product::where('id', $product->id)->lockForUpdate()->firstOrFail();
+                if ($product->batches()->exists()) {
+                    $product->forceFill(['stock_managed_by_batches' => true])->save();
+                    return;
+                }
                 $batch = $product->batches()->create([
-                    'batch_number' => 'LEGACY-' . $product->sku . '-' . $product->id . '-' . now()->format('YmdHis'),
+                    'batch_number' => 'LEGACY-' . ($product->code ?? $product->sku ?? $product->id) . '-' . $product->id . '-' . now()->format('YmdHis'),
                     'received_at' => now()->toDateString(),
                     'expiration_date' => null,
                     'quantity_initial' => (int) $product->stock,
@@ -62,41 +61,40 @@ class StockService
                     'is_legacy' => true,
                 ]);
 
-                $this->logMovement($product, $batch->id, 'in', (int) $product->stock, 0, (int) $product->stock, 'Initialisation automatique des lots', 'Migration automatique');
+                $this->logMovement($product, $batch->id, StockMovement::TYPE_IN, (int) $product->stock, 0, (int) $product->stock, 'Initialisation automatique des lots', 'Migration automatique');
+                $product->forceFill(['stock_managed_by_batches' => true])->save();
             });
-
-            $product->forceFill(['stock_managed_by_batches' => true])->save();
         }
     }
 
     public function addStock(Product $product, int $quantity, array $batchData = [], ?string $reason = null, ?string $note = null): ProductBatch
     {
         if ($quantity <= 0) {
-            throw new \InvalidArgumentException('La quantite doit etre superieure a 0.');
+            throw new \InvalidArgumentException('La quantité doit être supérieure à 0.');
         }
 
         return DB::transaction(function () use ($product, $quantity, $batchData, $reason, $note) {
             $product = Product::where('id', $product->id)->lockForUpdate()->firstOrFail();
             $this->ensureBatchTracking($product);
 
-            $batchNumber = $batchData['batch_number'] ?? ('LOT-' . strtoupper(uniqid()));
+            $batchNumber = trim((string) ($batchData['batch_number'] ?? '')) ?: ('LOT-' . strtoupper(uniqid()));
             $expirationDate = $batchData['expiration_date'] ?? null;
 
             if ($expirationDate) {
                 $product->forceFill(['has_expiration' => true])->save();
             }
 
-            $existing = $product->batches()->where('batch_number', $batchNumber)->first();
+            $existing = $product->batches()->where('batch_number', $batchNumber)->lockForUpdate()->first();
 
             if ($existing) {
                 $before = (int) $existing->quantity_remaining;
-                $existing->increment('quantity_remaining', $quantity);
-                $existing->quantity_initial = $existing->quantity_initial + $quantity;
+                $existing->quantity_remaining = $before + $quantity;
+                $existing->quantity_initial = (int) $existing->quantity_initial + $quantity;
                 $existing->received_at = $existing->received_at ?? ($batchData['received_at'] ?? now()->toDateString());
                 if ($expirationDate) {
                     $existing->expiration_date = $expirationDate;
                 }
-                if (! empty($batchData['purchase_cost'])) {
+                if (isset($batchData['purchase_cost']) && $batchData['purchase_cost'] !== '') {
                     $existing->purchase_cost = $batchData['purchase_cost'];
                 }
                 if (! empty($batchData['supplier'])) {
@@ -104,7 +102,7 @@ class StockService
                 }
                 $existing->save();
 
-                $this->logMovement($product, $existing->id, 'in', $quantity, $before, $before + $quantity, $reason ?? 'Entree en stock', $note);
+                $this->logMovement($product, $existing->id, StockMovement::TYPE_IN, $quantity, $before, $before + $quantity, $reason ?? 'Entrée en stock', $note);
                 $this->syncGlobalStock($product);
 
                 return $existing->fresh();
@@ -121,7 +119,8 @@ class StockService
                 'is_legacy' => false,
             ]);
 
-            $this->logMovement($product, $batch->id, 'in', $quantity, 0, $quantity, $reason ?? 'Entree en stock', $note);
+            $this->logMovement($product, $batch->id, StockMovement::TYPE_IN, $quantity, 0, $quantity, $reason ?? 'Entrée en stock', $note);
+            $product->forceFill(['stock_managed_by_batches' => true])->save();
             $this->syncGlobalStock($product);
 
             return $batch;
@@ -130,7 +129,7 @@ class StockService
 
     public function adjustStock(Product $product, ProductBatch $batch, int $delta, string $reason): void
     {
-        if ($reason === '') {
+        if (trim($reason) === '') {
             throw new \InvalidArgumentException('Un motif est obligatoire pour une correction de stock.');
         }
 
@@ -139,20 +138,20 @@ class StockService
             $batch = ProductBatch::where('id', $batch->id)->lockForUpdate()->firstOrFail();
 
             if ($batch->product_id !== $product->id) {
-                throw new \InvalidArgumentException('Ce lot n\'appartient pas a ce produit.');
+                throw new \InvalidArgumentException('Ce lot n\'appartient pas à ce produit.');
             }
 
             $before = (int) $batch->quantity_remaining;
             $after = $before + $delta;
 
             if ($after < 0) {
-                throw new \InvalidArgumentException('La correction ne peut pas rendre le stock negatif.');
+                throw new \InvalidArgumentException('La correction ne peut pas rendre le stock négatif.');
             }
 
             $batch->quantity_remaining = $after;
             $batch->save();
 
-            $this->logMovement($product, $batch->id, 'adjustment', $delta, $before, $after, 'Correction de stock', $reason);
+            $this->logMovement($product, $batch->id, StockMovement::TYPE_ADJUSTMENT, $delta, $before, $after, 'Correction de stock', $reason);
             $this->syncGlobalStock($product);
         });
     }
@@ -174,31 +173,27 @@ class StockService
 
             foreach ($order->items as $item) {
                 $product = Product::where('id', $item->product_id)->lockForUpdate()->first();
-
                 if (! $product || ! $product->manage_stock) {
                     continue;
                 }
 
                 if ($this->hasExpiredAvailableStock($product)) {
-                    throw new \Exception('Impossible de deduire le stock : ce produit possede encore des lots expirés disponibles. Veuillez les retirer ou les corriger.');
+                    throw new \RuntimeException('Impossible de déduire le stock : ce produit possède encore des lots expirés disponibles. Veuillez les retirer ou les corriger.');
                 }
 
                 $available = $this->getAvailableStock($product);
-
                 if ($available < $item->quantity) {
-                    throw new \Exception('Stock insuffisant pour ' . $product->name . '. Disponible: ' . $available . ', demande: ' . $item->quantity);
+                    throw new \RuntimeException('Stock insuffisant pour ' . $product->name . '. Disponible: ' . $available . ', demandé: ' . $item->quantity);
                 }
 
                 if ($product->stock_managed_by_batches || $product->batches()->exists()) {
+                    $this->ensureBatchTracking($product);
                     $this->deductByFefo($product, $order, $item);
                 } else {
                     $before = (int) $product->stock;
-                    $product->decrement('stock', $item->quantity);
-                    $product->refresh();
-                    $this->logMovement($product, null, 'out', $item->quantity, $before, (int) $product->stock, 'Sortie commande', 'Commande ' . $order->order_number);
-                    if ($product->reserved_stock >= $item->quantity) {
-                        $product->decrement('reserved_stock', $item->quantity);
-                    }
+                    $after = max(0, $before - (int) $item->quantity);
+                    $product->forceFill(['stock' => $after])->save();
+                    $this->logMovement($product, null, StockMovement::TYPE_OUT, (int) $item->quantity, $before, $after, 'Sortie commande', 'Commande ' . $order->order_number, $order->id);
                 }
             }
 
@@ -210,7 +205,7 @@ class StockService
 
     public function deductByFefo(Product $product, Order $order, OrderItem $item): void
     {
-        $remaining = $item->quantity;
+        $remaining = (int) $item->quantity;
 
         $batches = $product->batches()
             ->where('quantity_remaining', '>', 0)
@@ -228,20 +223,20 @@ class StockService
 
             $take = min($remaining, (int) $batch->quantity_remaining);
             $before = (int) $batch->quantity_remaining;
-            $batch->quantity_remaining = $before - $take;
-            $batch->save();
+            $after = $before - $take;
+            $batch->forceFill(['quantity_remaining' => $after])->save();
 
             $item->batches()->create([
                 'product_batch_id' => $batch->id,
                 'quantity' => $take,
             ]);
 
-            $this->logMovement($product, $batch->id, 'out', $take, $before, $before - $take, 'Sortie FEFO', 'Commande ' . $order->order_number);
+            $this->logMovement($product, $batch->id, StockMovement::TYPE_OUT, $take, $before, $after, 'Sortie FEFO', 'Commande ' . $order->order_number, $order->id);
             $remaining -= $take;
         }
 
         if ($remaining > 0) {
-            throw new \Exception('Impossible d\'affecter les lots pour ' . $product->name . ' (' . $remaining . ' unite(s) non affectee(s)).');
+            throw new \RuntimeException('Impossible d\'affecter les lots pour ' . $product->name . ' (' . $remaining . ' unité(s) non affectée(s)).');
         }
 
         $this->syncGlobalStock($product);
@@ -260,7 +255,6 @@ class StockService
 
             foreach ($order->items as $item) {
                 $product = Product::where('id', $item->product_id)->lockForUpdate()->first();
-
                 if (! $product) {
                     continue;
                 }
@@ -268,26 +262,20 @@ class StockService
                 if ($item->batches()->exists()) {
                     foreach ($item->batches as $assignment) {
                         $batch = $assignment->batch ? ProductBatch::where('id', $assignment->batch->id)->lockForUpdate()->first() : null;
-
                         if ($batch) {
                             $before = (int) $batch->quantity_remaining;
-                            $batch->quantity_remaining = $before + (int) $assignment->quantity;
-                            $batch->save();
-                            $this->logMovement($product, $batch->id, 'release', (int) $assignment->quantity, $before, $before + (int) $assignment->quantity, 'Liberation lot (annulation)', 'Commande ' . $order->order_number);
+                            $after = $before + (int) $assignment->quantity;
+                            $batch->forceFill(['quantity_remaining' => $after])->save();
+                            $this->logMovement($product, $batch->id, StockMovement::TYPE_RELEASE, (int) $assignment->quantity, $before, $after, 'Libération lot (annulation)', 'Commande ' . $order->order_number, $order->id);
                         }
                     }
                     $item->batches()->delete();
+                    $this->syncGlobalStock($product);
                 } elseif ($product->manage_stock) {
                     $before = (int) $product->stock;
-                    $product->increment('stock', $item->quantity);
-                    $product->refresh();
-                    $this->logMovement($product, null, 'release', $item->quantity, $before, (int) $product->stock, 'Liberation stock (annulation)', 'Commande ' . $order->order_number);
-                    if ((int) $product->reserved_stock < (int) $item->quantity) {
-                        $product->reserved_stock = max(0, (int) $product->reserved_stock - (int) $item->quantity);
-                        $product->save();
-                    } else {
-                        $product->decrement('reserved_stock', $item->quantity);
-                    }
+                    $after = $before + (int) $item->quantity;
+                    $product->forceFill(['stock' => $after])->save();
+                    $this->logMovement($product, null, StockMovement::TYPE_RELEASE, (int) $item->quantity, $before, $after, 'Libération stock (annulation)', 'Commande ' . $order->order_number, $order->id);
                 }
             }
 
@@ -307,12 +295,12 @@ class StockService
         $product->forceFill(['stock' => $total, 'stock_managed_by_batches' => true])->save();
     }
 
-    protected function logMovement(Product $product, ?int $batchId, string $type, int $quantity, int $before, int $after, string $reason, ?string $note = null): void
+    protected function logMovement(Product $product, ?int $batchId, string $type, int $quantity, int $before, int $after, string $reason, ?string $note = null, ?int $orderId = null): void
     {
         StockMovement::create([
             'product_id' => $product->id,
             'product_batch_id' => $batchId,
-            'order_id' => null,
+            'order_id' => $orderId,
             'user_id' => Auth::id(),
             'type' => $type,
             'quantity' => $quantity,

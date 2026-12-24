@@ -1,0 +1,567 @@
+# 🛍️ Boutique en ligne de LOLI'SON GLOBAL
+
+Une application web e-commerce développée avec **Laravel 13**, permettant à **LOLI'SON GLOBAL** de promouvoir et commercialiser ses produits (cosmétiques, produits pharmaceutiques, produits bio, équipements médicaux, etc.) à travers une interface moderne, élégante et sécurisée.
+
+> **Environnement réel** : Laravel 13.21.1 · PHP 8.4.0 · MySQL/MariaDB 10.4.32. La file d'attente (`QUEUE_CONNECTION`) n'est pas requise : les envois d'e-mails sont synchrones.
+
+L'application est composée de deux espaces distincts :
+
+- **Une boutique publique** destinée aux clients.
+- **Une interface d'administration** réservée aux gestionnaires de la boutique.
+
+---
+
+# ✨ Fonctionnalités
+
+## 🛒 Boutique publique
+
+Les visiteurs peuvent :
+
+- Consulter l'ensemble des produits disponibles.
+- Parcourir les produits par catégories.
+- Rechercher rapidement un produit.
+- Consulter les détails d'un produit.
+- Ajouter des produits au panier.
+- Modifier les quantités du panier.
+- Passer une commande.
+- Choisir un mode de paiement.
+- Contacter directement l'entreprise via WhatsApp.
+- Consulter les promotions et nouveautés.
+- Suivre une commande par son numéro (`/suivi-commande/{numéro}`).
+- Retrouver l'historique de ses commandes dans « Mes commandes » (compte client).
+- Accéder au responsive design sur ordinateur, tablette et mobile.
+
+---
+
+## 🔐 Interface d'administration
+
+L'administration permet de gérer l'ensemble de la boutique :
+
+### Gestion des produits
+
+- Ajouter un produit
+- Modifier un produit
+- Supprimer un produit
+- Gérer les images
+- Gérer les stocks
+- Gérer les prix
+- Gérer les promotions
+- Définir un seuil d'alerte (`min_stock`) par produit
+- Marquer un produit comme soumis à péremption (`has_expiration`)
+
+### Gestion des lots & de la traçabilité
+
+- Enregistrer un lot (numéro, date de réception, date de péremption, coût d'achat, fournisseur)
+- Consulter les lots par produit
+- Filtrer les lots : valides, proches de péremption (≤ 30 jours), critiques (≤ 7 jours), expirés, vides
+- Suppression sécurisée d'un lot (impossible si stock restant ou lot utilisé dans une commande)
+
+### Gestion des stocks
+
+- Vue d'ensemble des stocks par produit (disponible, réservé, seuil)
+- Alertes de stock faible et de rupture
+- Correction manuelle de stock par lot (motif obligatoire)
+- Journal complet des mouvements (entrée, sortie, correction, libération)
+- Déduction automatique du stock par la méthode **FEFO** (First Expired, First Out : le lot dont la date de péremption est la plus proche est consommé en premier)
+- Refus automatique des produits dont il reste des lots expirés
+- Anti double-déduction (verrou `stock_deducted_at` sur la commande)
+
+### Gestion des catégories
+
+- Création
+- Modification
+- Suppression
+
+### Gestion des commandes
+
+- Consultation des commandes
+- Validation
+- Mise à jour du statut avec transitions contrôlées :
+  `pending → confirmed → processing → preparation → shipped → delivered`
+  (et `cancelled` à tout moment)
+- Déduction du stock au passage en **En cours de traitement**
+- Envoi automatique d'un e-mail au client « Votre commande est en cours de traitement »
+- Historique détaillé des statuts (auteur, date, note)
+- Restitution du stock si annulation (libération des lots affectés)
+
+### Gestion des utilisateurs
+
+- Authentification sécurisée
+- Gestion des administrateurs
+- Gestion des rôles
+
+---
+
+# 🎨 Design & Identité visuelle
+
+La boutique reprend entièrement l'identité graphique de **LOLI'SON GLOBAL** afin d'assurer une cohérence avec le site institutionnel.
+
+## Palette officielle
+
+| Élément | Couleur | Code |
+|----------|----------|--------|
+| Couleur principale | Bleu Marine | `#0D1B2A` |
+| Couleur secondaire | Bleu Marine foncé | `#13243A` |
+| Couleur d'accent | Doré | `#C9A227` |
+| Hover | Doré clair | `#E0BC4A` |
+| Fond secondaire | Blanc cassé | `#F1F1F1` |
+| Texte secondaire | Gris | `#6B7280` |
+| Fond principal | Blanc | `#FFFFFF` |
+
+---
+
+## Style graphique
+
+### Navbar
+
+- Fond blanc
+- Logo bleu marine
+- Liens bleu marine
+- Lien actif doré
+- Bouton principal doré
+
+---
+
+### Hero
+
+- Dégradé :
+  - `#0D1B2A`
+  - `#13243A`
+- Titres blancs
+- Boutons dorés
+
+---
+
+### Cartes produits
+
+- Fond blanc
+- Coins arrondis (16px)
+- Ombre légère
+- Animation au survol
+- Prix en doré
+- Nom du produit en bleu marine
+- Description en gris
+
+---
+
+### Boutons
+
+#### Bouton principal
+
+- Fond : `#C9A227`
+- Texte : `#0D1B2A`
+- Hover : `#E0BC4A`
+
+#### Bouton secondaire
+
+- Fond blanc
+- Bordure bleu marine
+- Hover bleu marine
+- Texte blanc
+
+---
+
+### Icônes
+
+- Couleur principale : Doré
+- Icônes blanches sur fonds foncés
+
+---
+
+### Footer
+
+- Fond bleu marine
+- Titres dorés
+- Liens blancs
+- Icônes dorées
+
+---
+
+### Typographie
+
+**Titres**
+
+- Playfair Display
+
+**Texte**
+
+- Montserrat
+
+---
+
+# 🛠️ Technologies
+
+- Laravel 13
+- PHP 8.4+
+- MySQL / MariaDB (SQLite pour les tests)
+- Tailwind CSS
+- Font Awesome
+- Blade
+- JavaScript
+- HTML5
+- CSS3
+
+---
+
+# 📦 Structure du projet
+
+```text
+Online_shop/
+├── app/
+│   ├── Http/
+│   │   ├── Controllers/
+│   │   ├── Middleware/
+│   │   └── Requests/
+│   ├── Models/
+│   └── Services/
+├── database/
+│   ├── migrations/
+│   ├── seeders/
+│   └── factories/
+├── public/
+│   ├── images/
+│   └── storage/
+├── resources/
+│   ├── views/
+│   │   ├── admin/
+│   │   ├── auth/
+│   │   ├── boutique/
+│   │   ├── cart/
+│   │   ├── checkout/
+│   │   ├── layouts/
+│   │   └── components/
+│   └── css/
+├── routes/
+│   └── web.php
+└── storage/
+```
+
+---
+
+# 🚀 Installation
+
+```bash
+# Cloner le projet
+git clone <repository>
+
+# Installer les dépendances
+composer install
+
+# Copier le fichier d'environnement
+copy .env.example .env
+
+# Générer la clé
+php artisan key:generate
+
+# Créer le lien de stockage
+php artisan storage:link
+
+# Migration
+php artisan migrate
+
+# Seeder
+php artisan db:seed
+
+# Lancer le serveur
+php artisan serve
+```
+
+> 📧 **E-mails** : en développement, `MAIL_MAILER=log` (les e-mails sont écrits dans `storage/logs/laravel.log`). Pour un envoi réel en production, configurer un serveur SMTP dans `.env` (`MAIL_MAILER=smtp`, `MAIL_HOST`, `MAIL_PORT`, `MAIL_USERNAME`, `MAIL_PASSWORD`). Aucune file d'attente (`queue:work`) n'est nécessaire : les envois sont synchrones.
+
+---
+
+# 🔐 Sécurité
+
+L'application repose sur les mécanismes de sécurité proposés par Laravel :
+
+- Authentification Laravel
+- Middleware de protection
+- Gestion des rôles
+- Protection CSRF
+- Validation des formulaires
+- Hashage des mots de passe
+- Upload sécurisé des images
+- Protection XSS
+- Protection SQL Injection
+- Échappement automatique des vues Blade
+
+---
+
+# 📝 Routes principales
+
+```php
+GET     /                       // Accueil
+GET     /products               // Catalogue
+GET     /products/{slug}        // Détail produit
+
+GET     /cart                   // Panier
+POST    /cart/add               // Ajouter au panier
+POST    /cart/update            // Modifier quantité
+DELETE  /cart/remove            // Retirer un produit
+
+GET     /checkout               // Paiement
+POST    /checkout               // Validation commande
+
+GET     /login                  // Connexion
+POST    /login
+
+POST    /logout
+
+GET     /admin/dashboard
+GET     /admin/products
+POST    /admin/products
+PUT     /admin/products/{id}
+DELETE  /admin/products/{id}
+
+GET     /admin/categories
+GET     /admin/orders
+POST    /admin/orders/{order}/status   // Mise à jour du statut (déduction + e-mail)
+GET     /admin/users
+
+GET     /admin/batches                 // Liste des lots
+GET     /admin/batches/create          // Nouveau lot
+POST    /admin/batches                 // Enregistrer un lot
+GET     /admin/batches/{batch}         // Détail d'un lot
+DELETE  /admin/batches/{batch}         // Supprimer un lot
+
+GET     /admin/stocks                  // Vue des stocks
+GET     /admin/stocks/{product}        // Détail stock d'un produit
+POST    /admin/stocks/{product}/adjust // Correction de stock
+GET     /admin/stock-mouvements        // Journal des mouvements
+
+GET     /suivi-commande/{orderNumber}  // Suivi commande (public)
+GET     /mes-commandes                 // Mes commandes (client connecté)
+```
+
+---
+
+# 📦 Fonctionnement des stocks & des lots
+
+## Méthode FEFO
+
+Lorsqu'une commande passe au statut **En cours de traitement**, le stock est automatiquement déduit en appliquant la règle **FEFO** : le lot dont la **date de péremption est la plus proche** est vidé en premier, puis le suivant. Les lots sans date de péremption sont consommés en dernier.
+
+## Garanties
+
+- **Anti double-déduction** : la commande est marquée par `stock_deducted_at`; une seconde déduction est ignorée.
+- **Produits expirés** : toute commande contenant un produit disposant encore de lots expirés est refusée.
+- **Stock insuffisant** : vérifié sous verrou (`lockForUpdate`) avant validation.
+- **Annulation** : les lots affectés sont restitués (mouvements de type `release`).
+- **Traçabilité** : chaque entrée/sortie/correction crée un enregistrement dans `stock_movements`.
+- **Seuils d'alerte** : `min_stock` (défaut : 5). Alertes de péremption à 30 / 7 / 0 jours.
+
+## Statuts de commande
+
+```text
+pending → confirmed → processing → preparation → shipped → delivered
+   ↘         ↘           ↘             ↘            ↘
+                    cancelled
+```
+
+---
+
+# 📊 Base de données
+
+## Table `products`
+
+- id
+- category_id
+- name
+- slug
+- description
+- image
+- price
+- stock
+- min_stock
+- reserved_stock
+- has_expiration
+- stock_managed_by_batches
+- status
+- featured
+- created_at
+- updated_at
+
+---
+
+## Table `product_batches`
+
+- id
+- product_id
+- batch_number
+- received_at
+- expiration_date
+- quantity_initial
+- quantity_remaining
+- purchase_cost
+- supplier
+- is_legacy
+- created_at
+- updated_at
+
+---
+
+## Table `stock_movements`
+
+- id
+- product_id
+- product_batch_id
+- order_id
+- user_id
+- type (in / out / adjustment / reservation / release / return)
+- quantity
+- quantity_before
+- quantity_after
+- reason
+- note
+- created_at
+- updated_at
+
+---
+
+## Table `order_item_batches`
+
+- id
+- order_item_id
+- product_batch_id
+- quantity
+- created_at
+- updated_at
+
+---
+
+## Table `order_status_histories`
+
+- id
+- order_id
+- user_id
+- from_status
+- to_status
+- note
+- created_at
+- updated_at
+
+---
+
+## Table `categories`
+
+- id
+- name
+- slug
+- image
+- created_at
+- updated_at
+
+---
+
+## Table `orders`
+
+- id
+- user_id
+- order_number
+- customer_name
+- customer_phone
+- customer_email
+- customer_address
+- city
+- country
+- subtotal
+- shipping
+- discount
+- total
+- status
+- stock_deducted_at
+- notes
+- created_at
+- updated_at
+
+---
+
+## Table `order_items`
+
+- id
+- order_id
+- product_id
+- quantity
+- price
+
+---
+
+## Table `users`
+
+- id
+- name
+- email
+- password
+- role
+- created_at
+- updated_at
+
+---
+
+# 🔧 Commandes utiles
+
+```bash
+php artisan cache:clear
+php artisan config:clear
+php artisan route:clear
+php artisan view:clear
+
+php artisan config:cache
+php artisan route:cache
+php artisan view:cache
+
+# Lancer la suite de tests (41 tests, base SQLite en mémoire)
+php artisan test
+```
+
+> ⚠️ **Ne jamais exécuter `php artisan migrate:fresh` / `migrate:refresh` sur la base de production** : cela supprimerait toutes les données (produits, commandes, stocks). Utiliser `php artisan migrate` pour appliquer uniquement les nouvelles migrations.
+
+---
+
+# 🧪 Tests
+
+La suite couvre les mécanismes critiques de gestion des stocks :
+
+| Fichier | Contenu |
+|---------|---------|
+| `tests/Feature/Stock/StockServiceTest.php` | FEFO, anti double-déduction, refus lots expirés, refus stock insuffisant, restitution à l'annulation, entrées/corrections, exclusion des lots périmés |
+| `tests/Feature/Stock/OrderStatusServiceTest.php` | Déduction + e-mail au passage `processing`, transitions invalides, historique, restitution à l'annulation |
+| `tests/Feature/Stock/AdminStockAccessTest.php` | Contrôle d'accès admin aux modules stocks et lots |
+
+Les tests s'exécutent sur une base **SQLite en mémoire** : ils n'affectent jamais la base de production.
+
+---
+
+# 🗂️ Historique des évolutions
+
+## Version 2 — Gestion des lots, stocks et suivi de commandes
+
+- **Lots (`product_batches`)** : numéro, dates de réception/péremption, coût, fournisseur, drapeau `is_legacy`.
+- **Mouvements de stock (`stock_movements`)** : entrée, sortie, correction, réservation, libération, retour.
+- **Affectation lot/commande (`order_item_batches`)** pour la traçabilité fine.
+- **Historique des statuts (`order_status_histories`)** : auteur, statut source/cible, note.
+- **Service `StockService`** : FEFO, déduction anti-double, libération, corrections, synchronisation du stock global.
+- **Service `OrderStatusService`** : transitions contrôlées, historique, déduction + e-mail au statut `processing`.
+- **Statut `preparation`** ajouté au cycle de vie des commandes.
+- **E-mail `OrderProcessingMail`** (« Votre commande est en cours de traitement »).
+- **Interface admin** : pages Lots, Stocks, Mouvements ; tableau de bord enrichi (alertes péremption et stock).
+- **Interface client** : suivi de commande par numéro et « Mes commandes ».
+- **Champs produit** : `min_stock`, `reserved_stock`, `has_expiration`, `stock_managed_by_batches`.
+- **Commande** : `stock_deducted_at` (verrou d'idempotence).
+- **Migration de l'existant** : lots `LEGACY-*` créés sans inventer de dates de péremption.
+
+---
+
+# 📄 Licence
+
+Projet privé.
+
+---
+
+# 👨‍💻 Auteur
+
+**DOSSOU Yawavi Flore**
+
+Étudiante en Génie Logiciel et Systèmes d'Information (IAI-Togo)
+
+Développeuse Full Stack Laravel

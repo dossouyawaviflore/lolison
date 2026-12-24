@@ -3,12 +3,22 @@
 namespace App\Http\Requests\Admin;
 
 use Illuminate\Foundation\Http\FormRequest;
+use Illuminate\Validation\Rule;
 
 class ProductRequest extends FormRequest
 {
     public function authorize(): bool
     {
         return true;
+    }
+
+    protected function prepareForValidation(): void
+    {
+        $this->merge([
+            'slug' => $this->input('slug') ?: str($this->input('name'))->slug()->toString(),
+            'code' => $this->input('code') ?: $this->input('sku'),
+            'dci' => $this->input('dci') ?: $this->input('slug'),
+        ]);
     }
 
     public function rules(): array
@@ -18,8 +28,11 @@ class ProductRequest extends FormRequest
         return [
             'category_id' => ['required', 'exists:categories,id'],
             'name' => ['required', 'string', 'max:200'],
-            'slug' => ['required', 'string', 'max:200', 'unique:products,slug,' . $productId],
-            'sku' => ['required', 'string', 'max:100', 'unique:products,sku,' . $productId],
+            'slug' => ['required', 'string', 'max:200', Rule::unique('products', 'slug')->ignore($productId)],
+            'dci' => ['nullable', 'string', 'max:255'],
+            'composition' => ['nullable', 'string'],
+            'code' => ['required', 'string', 'max:100', Rule::unique('products', 'code')->ignore($productId)],
+            'sku' => ['nullable', 'string', 'max:100'],
             'brand' => ['nullable', 'string', 'max:200'],
             'short_description' => ['nullable', 'string', 'max:255'],
             'description' => ['nullable', 'string'],
@@ -36,6 +49,9 @@ class ProductRequest extends FormRequest
             'status' => ['boolean'],
             'images' => ['nullable', 'array'],
             'images.*' => ['image', 'mimes:jpeg,png,jpg,webp', 'max:2048'],
+            'barcodes' => ['nullable', 'array'],
+            'barcodes.*' => ['nullable', 'string', 'max:255', 'distinct'],
+            'primary_barcode' => ['nullable', 'string', 'max:255'],
         ];
     }
 
@@ -46,14 +62,15 @@ class ProductRequest extends FormRequest
             'name.required' => 'Le nom du produit est requis.',
             'slug.required' => 'Le slug est requis.',
             'slug.unique' => 'Ce slug est déjà utilisé.',
-            'sku.required' => 'Le SKU est requis.',
-            'sku.unique' => 'Ce SKU est déjà utilisé.',
+            'code.required' => 'Le code produit est requis.',
+            'code.unique' => 'Ce code produit est déjà utilisé.',
             'price.required' => 'Le prix est requis.',
             'price.numeric' => 'Le prix doit être un nombre.',
             'sale_price.lt' => 'Le prix promotionnel doit être inférieur au prix normal.',
             'images.*.image' => 'Le fichier doit être une image.',
             'images.*.mimes' => 'L\'image doit être au format jpeg, png, jpg ou webp.',
             'images.*.max' => 'L\'image ne doit pas dépasser 2 Mo.',
+            'barcodes.*.distinct' => 'Les codes-barres doivent être uniques.',
         ];
     }
 }

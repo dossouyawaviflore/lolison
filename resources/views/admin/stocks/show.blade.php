@@ -4,6 +4,14 @@
 @section('page_title', 'Détail du stock')
 
 @section('content')
+<div class="mb-4 flex flex-wrap items-center gap-2">
+    <x-admin-button href="{{ route('admin.stocks.index') }}" variant="ghost" size="sm" icon="fas fa-arrow-left">
+        Retour aux stocks
+    </x-admin-button>
+    <x-admin-button href="{{ route('admin.products.show', $product) }}" variant="ghost" size="sm" icon="fas fa-box">
+        Voir le produit
+    </x-admin-button>
+</div>
 <div class="grid grid-cols-1 lg:grid-cols-3 gap-6">
     <div class="lg:col-span-2 space-y-6">
         <x-admin-card title="Lots du produit" icon="fas fa-layer-group">
@@ -16,7 +24,12 @@
                         <td class="px-4 py-2">{{ $batch->quantity_initial }}</td>
                         <td class="px-4 py-2">{{ $batch->quantity_remaining }}</td>
                         <td class="px-4 py-2 text-sm">{{ $batch->expiration_level }}</td>
-                        <td class="px-4 py-2 text-right"><a href="{{ route('admin.batches.show', $batch) }}" class="text-gold">Voir</a></td>
+                        <td class="px-4 py-2 text-right">
+                            <div class="flex items-center justify-end gap-1">
+                                <a href="{{ route('admin.batches.show', $batch) }}" class="p-1.5 rounded-lg text-gray-500 hover:text-blue-600 hover:bg-blue-50" title="Voir"><i class="fas fa-eye"></i></a>
+                                <a href="{{ route('admin.batches.edit', $batch) }}" class="p-1.5 rounded-lg text-gray-500 hover:text-gold hover:bg-gold/10" title="Modifier"><i class="fas fa-edit"></i></a>
+                            </div>
+                        </td>
                     </tr>
                 @empty
                     <tr><td colspan="7" class="px-4 py-4 text-center text-gray-500">Aucun lot</td></tr>
@@ -25,7 +38,7 @@
         </x-admin-card>
 
         <x-admin-card title="Historique des mouvements" icon="fas fa-history">
-            <x-admin-table :headers="['Date', 'Lot', 'Type', 'Qté', 'Avant/Après', 'Raison', 'Utilisateur']">
+            <x-admin-table :headers="['Date', 'Lot', 'Type', 'Qté', 'Avant/Après', 'Raison', 'Utilisateur']" :actions="false">
                 @forelse($product->stockMovements->take(50) as $m)
                     <tr>
                         <td class="px-4 py-2 text-sm">{{ $m->created_at->format('d/m/Y H:i') }}</td>

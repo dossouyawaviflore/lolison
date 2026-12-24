@@ -43,7 +43,7 @@ class OrderStatusService
         }
 
         if (! $force && $fromStatus !== $newStatus && ! in_array($newStatus, $this->allowedTransitions($fromStatus), true)) {
-            throw new \InvalidArgumentException('Transition de statut non autorisee.');
+            throw new \InvalidArgumentException('Transition de statut non autorisée.');
         }
 
         if ($fromStatus === $newStatus) {
@@ -65,22 +65,28 @@ class OrderStatusService
             try {
                 app(StockService::class)->releaseForOrder($order);
             } catch (\Throwable $e) {
-                // Ne pas bloquer le changement de statut si la liberation echoue
+                // Ne pas bloquer le changement de statut si la libération échoue
             }
         }
 
         if ($newStatus === 'processing') {
+            // 1.1: la déduction principale est faite à la création de commande.
+            // On garde une déduction de rattrapage idempotente pour les anciennes commandes.
             try {
                 app(StockService::class)->deductForOrder($order);
             } catch (\Throwable $e) {
                 throw $e;
             }
 
-            try {
-                $order->loadMissing(['items.product', 'payment']);
-                Mail::to($order->customer_email)->send(new OrderProcessingMail($order));
-            } catch (\Throwable $e) {
-                // Ne pas bloquer le changement de statut si l'envoi echoue
+            $fresh = $order->fresh();
+            if (! $fresh->processing_notified_at && filled($fresh->customer_email)) {
+                try {
+                    $fresh->loadMissing(['items.product', 'payment']);
+                    Mail::to($fresh->customer_email)->send(new OrderProcessingMail($fresh));
+                    $fresh->forceFill(['processing_notified_at' => now()])->save();
+                } catch (\Throwable $e) {
+                    // Ne pas bloquer le changement de statut si l'envoi échoue
+                }
             }
         }
 

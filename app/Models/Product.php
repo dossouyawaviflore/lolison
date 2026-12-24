@@ -15,7 +15,11 @@ class Product extends Model
         'category_id',
         'name',
         'slug',
+        'dci',
+        'composition',
+        'code',
         'sku',
+        'barcode',
         'brand',
         'short_description',
         'description',
@@ -29,6 +33,8 @@ class Product extends Model
         'reserved_stock',
         'has_expiration',
         'stock_managed_by_batches',
+        'low_stock_alert_sent_at',
+        'expiration_alert_sent_at',
         'weight',
         'views',
         'featured',
@@ -45,6 +51,9 @@ class Product extends Model
         'manage_stock' => 'boolean',
         'has_expiration' => 'boolean',
         'stock_managed_by_batches' => 'boolean',
+        'low_stock_alert_sent_at' => 'datetime',
+        'expiration_alert_sent_at' => 'datetime',
+        'weight' => 'decimal:2',
     ];
 
     protected $appends = [
@@ -62,11 +71,20 @@ class Product extends Model
         return $this->hasMany(ProductImage::class);
     }
 
+    public function barcodes(): HasMany
+    {
+        return $this->hasMany(ProductBarcode::class);
+    }
+
+    public function primaryBarcode()
+    {
+        return $this->hasOne(ProductBarcode::class)->where('is_primary', true);
+    }
+
     public function primaryImage()
-{
-    return $this->hasOne(ProductImage::class)
-        ->where('is_primary', true);
-}
+    {
+        return $this->hasOne(ProductImage::class)->where('is_primary', true);
+    }
 
     public function orderItems(): HasMany
     {
@@ -107,59 +125,92 @@ class Product extends Model
     }
 
     public function getPrimaryImageAttribute()
-{
-    return $this->images()
-        ->where('is_primary', true)
-        ->first();
-}
-
-public function scopeActive($query)
-{
-    return $query->where('status', true);
-}
-
-public function scopeFeatured($query)
-{
-    return $query->where('featured', true);
-}
-
-public function getAvailableStockAttribute(): int
-{
-    if ($this->stock_managed_by_batches) {
-        return (int) $this->batches()->available()->notExpired()->sum('quantity_remaining');
+    {
+        return $this->images()->where('is_primary', true)->first();
     }
 
-    $stock = (int) $this->stock;
-    $reserved = (int) $this->reserved_stock;
-
-    if ($reserved > $stock) {
-        $reserved = $stock;
+    public function scopeActive($query)
+    {
+        return $query->where('status', true);
     }
 
-    return max(0, $stock - $reserved);
-}
-
-public function getIsLowStockAttribute(): bool
-{
-    if (! $this->manage_stock) {
-        return false;
+    public function scopeFeatured($query)
+    {
+        return $query->where('featured', true);
     }
 
-    return $this->available_stock <= (int) $this->min_stock;
-}
+    public function getAvailableStockAttribute(): int
+    {
+        if ($this->stock_managed_by_batches) {
+            return (int) $this->batches()->available()->notExpired()->sum('quantity_remaining');
+        }
 
-public function getIsOutOfStockAttribute(): bool
-{
-    if (! $this->manage_stock) {
-        return false;
+        $stock = (int) $this->stock;
+        $reserved = (int) $this->reserved_stock;
+
+        if ($reserved > $stock) {
+            $reserved = $stock;
+        }
+
+        return max(0, $stock - $reserved);
     }
 
-    return $this->available_stock <= 0;
-}
+    public function getIsLowStockAttribute(): bool
+    {
+        if (! $this->manage_stock) {
+            return false;
+        }
+
+        return $this->available_stock <= (int) $this->min_stock;
+    }
+
+    public function getIsOutOfStockAttribute(): bool
+    {
+        if (! $this->manage_stock) {
+            return false;
+        }
+
+        return $this->available_stock <= 0;
+    }
 
     public function getHasExpiredBatchesAttribute(): bool
     {
         return $this->batches()->expired()->available()->exists();
     }
-}
 
+    public function getDisplayCodeAttribute(): ?string
+    {
+        return $this->code ?: $this->sku;
+    }
+
+    public function getDisplayDciAttribute(): ?string
+    {
+        return $this->dci ?: $this->slug;
+    }
+
+    public function scopeSearch($query, ?string $term)
+    {
+        $term = trim((string) $term);
+        if ($term === '') {
+            return $query;
+        }
+
+        return $query->where(function ($q) use ($term) {
+            $q->where('name', 'like', "%{$term}%")
+                ->orWhere('short_description', 'like', "%{$term}%")
+                ->orWhere('description', 'like', "%{$term}%")
+                ->orWhere('brand', 'like', "%{$term}%")
+                ->orWhere('code', 'like', "%{$term}%")
+                ->orWhere('sku', 'like', "%{$term}%")
+                ->orWhere('dci', 'like', "%{$term}%")
+                ->orWhere('composition', 'like', "%{$term}%")
+                ->orWhere('slug', 'like', "%{$term}%")
+                ->orWhereHas('barcodes', function ($b) use ($term) {
+                    $b->where('barcode', 'like', "%{$term}%");
+                })
+                ->orWhereHas('category', function ($c) use ($term) {
+                    $c->where('name', 'like', "%{$term}%");
+                });
+        });
+    }
+}

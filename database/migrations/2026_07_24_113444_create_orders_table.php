@@ -32,21 +32,22 @@ return new class extends Migration
 
             $table->string('country')->default('Togo');
 
-            $table->decimal('subtotal',12,2);
+            $table->decimal('subtotal', 12, 2);
 
-            $table->decimal('shipping',12,2)->default(0);
+            $table->decimal('shipping', 12, 2)->default(0);
 
-            $table->decimal('discount',12,2)->default(0);
+            $table->decimal('discount', 12, 2)->default(0);
 
-            $table->decimal('total',12,2);
+            $table->decimal('total', 12, 2);
 
-            $table->enum('status',[
+            $table->enum('status', [
                 'pending',
                 'confirmed',
                 'processing',
+                'preparation',
                 'shipped',
                 'delivered',
-                'cancelled'
+                'cancelled',
             ])->default('pending');
 
             $table->text('notes')->nullable();

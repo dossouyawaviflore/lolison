@@ -17,14 +17,22 @@ export default {
             },
             colors: {
                 primary: {
-                    DEFAULT: '#0D1B2A',
-                    light: '#13243A',
+                    DEFAULT: '#101310',
+                    light: '#1b211b',
+                },
+                brand: {
+                    DEFAULT: '#079b3a',
+                    dark: '#057b2d',
+                    soft: '#e8f6eb',
                 },
                 gold: {
-                    DEFAULT: '#C9A227',
-                    hover: '#E0BC4A',
+                    DEFAULT: '#079b3a',
+                    hover: '#057b2d',
                 },
-                dark: '#0D1B2A',
+                muted: '#667067',
+                surface: '#f5f8f5',
+                line: '#e1e7e2',
+                dark: '#101310',
             },
         },
     },

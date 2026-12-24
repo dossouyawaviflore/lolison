@@ -7,6 +7,7 @@ use App\Models\Product;
 use App\Models\ProductBatch;
 use App\Services\StockService;
 use Illuminate\Http\Request;
+use Illuminate\Validation\Rule;
 
 class ProductBatchController extends Controller
 {
@@ -21,10 +22,10 @@ class ProductBatchController extends Controller
         if ($request->filled('search')) {
             $search = $request->search;
             $query->where(function ($q) use ($search) {
-                $q->where('batch_number', 'like', '%' . $search . '%')
+                $q->where('batch_number', 'like', '%'.$search.'%')
                     ->orWhereHas('product', function ($p) use ($search) {
-                        $p->where('name', 'like', '%' . $search . '%')
-                            ->orWhere('sku', 'like', '%' . $search . '%');
+                        $p->where('name', 'like', '%'.$search.'%')
+                            ->orWhere('sku', 'like', '%'.$search.'%');
                     });
             });
         }
@@ -58,6 +59,7 @@ class ProductBatchController extends Controller
     public function create()
     {
         $products = Product::where('manage_stock', true)->orderBy('name')->get();
+
         return view('admin.batches.create', compact('products'));
     }
 
@@ -95,7 +97,53 @@ class ProductBatchController extends Controller
     public function show(ProductBatch $batch)
     {
         $batch->load(['product', 'movements.user', 'orderItemBatches.orderItem.order']);
+
         return view('admin.batches.show', compact('batch'));
+    }
+
+    public function edit(ProductBatch $batch)
+    {
+        $batch->load('product');
+
+        return view('admin.batches.edit', compact('batch'));
+    }
+
+    public function update(Request $request, ProductBatch $batch)
+    {
+        $batch->load('product');
+
+        $data = $request->validate([
+            'batch_number' => [
+                'required',
+                'string',
+                'max:255',
+                Rule::unique('product_batches', 'batch_number')
+                    ->where(fn ($q) => $q->where('product_id', $batch->product_id))
+                    ->ignore($batch->id),
+            ],
+            'received_at' => ['nullable', 'date'],
+            'expiration_date' => ['nullable', 'date'],
+            'purchase_cost' => ['nullable', 'numeric', 'min:0'],
+            'supplier' => ['nullable', 'string', 'max:255'],
+        ]);
+
+        if ($batch->product->has_expiration && empty($data['expiration_date'])) {
+            return redirect()->back()->withInput()->with('error', 'Ce produit est soumis a une date de péremption. Veuillez renseigner la date d\'expiration du lot.');
+        }
+
+        if (! empty($data['expiration_date']) && ! $batch->product->has_expiration) {
+            $batch->product->forceFill(['has_expiration' => true])->save();
+        }
+
+        $batch->update([
+            'batch_number' => $data['batch_number'],
+            'received_at' => $data['received_at'] ?? null,
+            'expiration_date' => $data['expiration_date'] ?? null,
+            'purchase_cost' => $data['purchase_cost'] ?? null,
+            'supplier' => $data['supplier'] ?? null,
+        ]);
+
+        return redirect()->route('admin.batches.show', $batch)->with('success', 'Lot mis à jour avec succès.');
     }
 
     public function destroy(ProductBatch $batch)

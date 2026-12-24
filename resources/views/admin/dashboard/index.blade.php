@@ -58,7 +58,7 @@
     <div class="lg:col-span-2 space-y-6">
         <x-admin-card title="Dernières commandes" icon="fas fa-clock">
             @if($latestOrders->count() > 0)
-                <x-admin-table :headers="['N° Commande', 'Client', 'Total', 'Statut', 'Date']">
+                <x-admin-table :headers="['N° Commande', 'Client', 'Total', 'Statut', 'Date']" :actions="false">
                     @foreach($latestOrders as $order)
                         <tr class="hover:bg-gray-50 transition-colors">
                             <td class="px-4 py-3">
@@ -97,7 +97,7 @@
 
         <x-admin-card title="Lots proches de la péremption (30 jours)" icon="fas fa-exclamation-triangle">
             @if(isset($expiringBatches) && $expiringBatches->count() > 0)
-                <x-admin-table :headers="['Produit', 'Lot', 'Expiration', 'Restant', 'Niveau']">
+                <x-admin-table :headers="['Produit', 'Lot', 'Expiration', 'Restant', 'Niveau']" :actions="false">
                     @foreach($expiringBatches as $batch)
                         <tr>
                             <td class="px-4 py-2">{{ $batch->product->name }}</td>

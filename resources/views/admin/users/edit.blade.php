@@ -23,6 +23,9 @@
                 @enderror
             </div>
 
+            <x-admin-input label="Adresse" name="address" value="{{ old('address', $user->address) }}" />
+            <x-admin-input label="Ville" name="city" value="{{ old('city', $user->city) }}" />
+
             <div class="mb-4">
                 <label for="role" class="block text-sm font-medium text-gray-700 mb-1">Rôle <span class="text-red-500">*</span></label>
                 <select name="role" id="role" required class="w-full rounded-lg border-gray-300 shadow-sm focus:border-gold focus:ring-gold text-sm">

@@ -25,7 +25,7 @@
         <div></div>
         <button class="px-4 py-2 bg-primary text-white rounded-lg text-sm"><i class="fas fa-filter mr-1"></i>Filtrer</button>
     </form>
-    <x-admin-table :headers="['Date', 'Produit', 'Lot', 'Type', 'Qté', 'Avant/Après', 'Commande', 'Raison', 'Utilisateur']">
+    <x-admin-table :headers="['Date', 'Produit', 'Lot', 'Type', 'Qté', 'Avant/Après', 'Commande', 'Raison', 'Utilisateur']" :actions="false">
         @forelse($movements as $m)
             <tr>
                 <td class="px-4 py-2 text-sm">{{ $m->created_at->format('d/m/Y H:i') }}</td>

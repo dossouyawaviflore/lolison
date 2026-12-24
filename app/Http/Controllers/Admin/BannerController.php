@@ -12,6 +12,7 @@ class BannerController extends Controller
     public function index()
     {
         $banners = Banner::orderBy('position')->paginate(15);
+
         return view('admin.banners.index', compact('banners'));
     }
 
@@ -43,7 +44,7 @@ class BannerController extends Controller
     public function update(BannerRequest $request, Banner $banner)
     {
         $data = $request->validated();
-        $data['active'] = $request->boolean('active', true);
+        $data['active'] = $request->boolean('active');
 
         if ($request->hasFile('image')) {
             if ($banner->image) {

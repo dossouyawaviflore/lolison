@@ -13,7 +13,7 @@
 
 <x-admin-card>
     @if($users->count() > 0)
-        <x-admin-table :headers="['Avatar', 'Nom', 'Email', 'Téléphone', 'Rôle', 'Statut', 'Date']">
+        <x-admin-table :headers="['Avatar', 'Nom', 'Email', 'Téléphone', 'Rôle', 'Commandes', 'Statut', 'Date']">
             @foreach($users as $user)
                 <tr class="hover:bg-gray-50 transition-colors">
                     <td class="px-4 py-3">
@@ -29,6 +29,15 @@
                             <span class="px-2 py-1 rounded-full text-xs font-medium bg-gold/20 text-gold">Admin</span>
                         @else
                             <span class="px-2 py-1 rounded-full text-xs font-medium bg-blue-100 text-blue-800">Client</span>
+                        @endif
+                    </td>
+                    <td class="px-4 py-3 text-sm">
+                        @if($user->orders_count > 0)
+                            <a href="{{ route('admin.orders.index', ['search' => $user->email]) }}" class="inline-flex items-center gap-1 font-semibold text-gold hover:text-gold-hover" title="Voir les commandes de ce client">
+                                <i class="fas fa-receipt text-xs"></i>{{ $user->orders_count }}
+                            </a>
+                        @else
+                            <span class="text-gray-400">0</span>
                         @endif
                     </td>
                     <td class="px-4 py-3">

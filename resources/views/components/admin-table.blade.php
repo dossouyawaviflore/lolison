@@ -7,7 +7,7 @@
                 @foreach($headers as $header)
                     <th class="px-4 py-3 font-semibold text-gray-600">{{ $header }}</th>
                 @endforeach
-                @if($actions)
+                @if($actions && ! in_array('Actions', $headers))
                     <th class="px-4 py-3 font-semibold text-gray-600 text-right">Actions</th>
                 @endif
             </tr>

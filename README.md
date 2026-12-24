@@ -1,58 +1,283 @@
-<p align="center"><a href="https://laravel.com" target="_blank"><img src="https://raw.githubusercontent.com/laravel/art/master/logo-lockup/5%20SVG/2%20CMYK/1%20Full%20Color/laravel-logolockup-cmyk-red.svg" width="400" alt="Laravel Logo"></a></p>
+# LOLI'SON GLOBAL — Boutique en ligne
 
-<p align="center">
-<a href="https://github.com/laravel/framework/actions"><img src="https://github.com/laravel/framework/workflows/tests/badge.svg" alt="Build Status"></a>
-<a href="https://packagist.org/packages/laravel/framework"><img src="https://img.shields.io/packagist/dt/laravel/framework" alt="Total Downloads"></a>
-<a href="https://packagist.org/packages/laravel/framework"><img src="https://img.shields.io/packagist/v/laravel/framework" alt="Latest Stable Version"></a>
-<a href="https://packagist.org/packages/laravel/framework"><img src="https://img.shields.io/packagist/l/laravel/framework" alt="License"></a>
-</p>
+Application e-commerce complète pour **LOLI'SON GLOBAL** : une vitrine publique pour les clients et un
+back-office d'administration pour gérer produits, stocks, commandes et contenus.
 
-## About Laravel
+> Développée avec **Laravel 13** (PHP 8.3+), **Blade**, **Tailwind CSS**, **Alpine.js**, **Vite** et
+> **Laravel Breeze** pour l'authentification. Interface entièrement en **français**.
 
-Laravel is a web application framework with expressive, elegant syntax. We believe development must be an enjoyable and creative experience to be truly fulfilling. Laravel takes the pain out of development by easing common tasks used in many web projects, such as:
+---
 
-- [Simple, fast routing engine](https://laravel.com/docs/routing).
-- [Powerful dependency injection container](https://laravel.com/docs/container).
-- Multiple back-ends for [session](https://laravel.com/docs/session) and [cache](https://laravel.com/docs/cache) storage.
-- Expressive, intuitive [database ORM](https://laravel.com/docs/eloquent).
-- Database agnostic [schema migrations](https://laravel.com/docs/migrations).
-- [Robust background job processing](https://laravel.com/docs/queues).
-- [Real-time event broadcasting](https://laravel.com/docs/broadcasting).
+## Sommaire
 
-Laravel is accessible, powerful, and provides tools required for large, robust applications.
+- [Fonctionnalités](#fonctionnalités)
+- [Stack technique](#stack-technique)
+- [Architecture du projet](#architecture-du-projet)
+- [Prérequis](#prérequis)
+- [Installation](#installation)
+- [Configuration de la base de données](#configuration-de-la-base-de-données)
+- [Lancer l'application](#lancer-lapplication)
+- [Comptes de démonstration](#comptes-de-démonstration)
+- [Routes principales](#routes-principales)
+- [Tests](#tests)
+- [Déploiement en production](#déploiement-en-production)
+- [Documentation](#documentation)
 
-## Learning Laravel
+---
 
-Laravel has the most extensive and thorough [documentation](https://laravel.com/docs) and video tutorial library of all modern web application frameworks, making it a breeze to get started with the framework.
+## Fonctionnalités
 
-In addition, [Laracasts](https://laracasts.com) contains thousands of video tutorials on a range of topics including Laravel, modern PHP, unit testing, and JavaScript. Boost your skills by digging into our comprehensive video library.
+### Boutique publique
+- Page d'accueil (hero, catégories, produits populaires, promotions)
+- Catalogue avec filtres (catégorie, prix, disponibilité, tri) et pagination
+- Recherche par nom, DCI, code produit ou code-barres
+- Fiche produit : galerie d'images, prix, disponibilité, poids, composition, produits associés
+- Panier persistant (ajout, modification, suppression, compteur)
+- Commande pour clients connectés et en mode invité
+- Choix du mode de paiement (espèces, Mixx, Flooz, carte)
+- Confirmation de commande avec numéro unique
+- Suivi de commande public et historique « Mes commandes »
+- Formulaire de contact et lien WhatsApp
 
-You can also watch bite-sized lessons with real-world projects on [Laravel Learn](https://laravel.com/learn), where you will be guided through building a Laravel application from scratch while learning PHP fundamentals.
+### Gestion des produits et des stocks
+- Catégories, produits, images multiples avec image principale
+- Prix, promotions, statut, seuil d'alerte et gestion de stock
+- DCI, composition, code produit et code-barres
+- Lots (numéro, dates de réception/péremption, coût, fournisseur)
+- Mouvements de stock, inventaire et traçabilité
+- Alertes de stock bas et de péremption
 
-## Agentic Development
+### Administration
+- Tableau de bord (CA, commandes, clients, produits, stocks bas)
+- Gestion des produits, catégories, bannières et utilisateurs
+- Gestion des commandes et changement de statut (historique)
+- Gestion des stocks, lots et inventaire
+- Paramètres du site (logo, favicon, coordonnées, réseaux, livraison)
+- Notifications administrateur
 
-Laravel's predictable structure and conventions make it ideal for AI coding agents like Claude Code, Cursor, and GitHub Copilot. Install [Laravel Boost](https://laravel.com/docs/ai) to supercharge your AI workflow:
+### Sécurité
+- Middleware admin dédié, Form Requests et validation
+- Protection CSRF et XSS, requêtes Eloquent (anti-injection)
+- Transactions de base de données pour les commandes
+- Uploads d'images sécurisés
 
-```bash
-composer require laravel/boost --dev
+---
 
-php artisan boost:install
+## Stack technique
+
+| Élément | Technologie |
+|---|---|
+| Framework | Laravel 13.21 |
+| Langage | PHP 8.3+ |
+| Base de données | MySQL / MariaDB (ou SQLite en local) |
+| Front | Blade, Tailwind CSS, Alpine.js, Font Awesome |
+| Build | Vite |
+| Authentification | Laravel Breeze |
+| Images | intervention/image-laravel |
+| Tests | PHPUnit |
+
+---
+
+## Architecture du projet
+
+Architecture **Laravel standard** — le point d'entrée web est le dossier `public/`.
+
+```
+.
+├─ app/
+│  ├─ Http/
+│  │  ├─ Controllers/{Admin,Auth,Front}/
+│  │  ├─ Middleware/
+│  │  └─ Requests/{Admin,Auth}/
+│  ├─ Models/
+│  ├─ Services/          # CartService, OrderStatusService, StockService
+│  └─ View/Components/   # Composants Blade (admin, layout, product-card…)
+├─ bootstrap/            # Démarrage de l'application
+├─ config/               # Configuration
+├─ database/
+│  ├─ factories/
+│  ├─ migrations/
+│  └─ seeders/
+├─ docs/                 # Cahier des charges, plan de test, maquette, commandes
+├─ public/               # Racine web (index.php, assets, images, storage)
+├─ resources/
+│  ├─ css/  js/
+│  └─ views/{admin,auth,components,emails,front,layouts,profile}/
+├─ routes/               # web.php, auth.php, console.php
+├─ storage/              # Logs, caches, uploads
+├─ tests/                # Feature & Unit
+├─ artisan
+├─ composer.json
+└─ package.json
 ```
 
-Boost provides your agent 15+ tools and skills that help agents build Laravel applications while following best practices.
+---
 
-## Contributing
+## Prérequis
 
-Thank you for considering contributing to the Laravel framework! The contribution guide can be found in the [Laravel documentation](https://laravel.com/docs/contributions).
+- **PHP 8.3+** avec les extensions `pdo_mysql` (ou `pdo_sqlite`), `mbstring`, `openssl`, `fileinfo`, `gd`
+- **Composer 2+**
+- **Node.js 20+** et **npm**
+- **MySQL / MariaDB** (recommandé) ou **SQLite**
+- (Optionnel) un serveur mail local type Mailpit pour tester les emails
 
-## Code of Conduct
+---
 
-In order to ensure that the Laravel community is welcoming to all, please review and abide by the [Code of Conduct](https://laravel.com/docs/contributions#code-of-conduct).
+## Installation
 
-## Security Vulnerabilities
+Depuis la racine du projet :
 
-If you discover a security vulnerability within Laravel, please send an e-mail to Taylor Otwell via [taylor@laravel.com](mailto:taylor@laravel.com). All security vulnerabilities will be promptly addressed.
+```bash
+composer install
+cp .env.example .env        # Windows PowerShell : copy .env.example .env
+php artisan key:generate
+npm install
+```
 
-## License
+Dans le fichier `.env`, adaptez au minimum :
 
-The Laravel framework is open-sourced software licensed under the [MIT license](https://opensource.org/licenses/MIT).
+```env
+APP_NAME="LOLI'SON GLOBAL"
+APP_URL=http://localhost:8000
+```
+
+---
+
+## Configuration de la base de données
+
+### Option A — MySQL / MariaDB (recommandé)
+
+```env
+DB_CONNECTION=mysql
+DB_HOST=127.0.0.1
+DB_PORT=3306
+DB_DATABASE=lolison_shop
+DB_USERNAME=root
+DB_PASSWORD=
+```
+
+Créez la base `lolison_shop`, puis :
+
+```bash
+php artisan migrate --seed
+php artisan storage:link
+```
+
+### Option B — SQLite (local, rapide)
+
+```env
+DB_CONNECTION=sqlite
+# DB_DATABASE= (vide => database/database.sqlite)
+```
+
+```bash
+# Windows PowerShell
+New-Item -ItemType File -Path database\database.sqlite -Force
+php artisan migrate --seed
+php artisan storage:link
+```
+
+> `migrate --seed` crée les tables et charge les données de démonstration.
+> N'utilisez **pas** `migrate:fresh` sur une base contenant des données réelles.
+
+---
+
+## Lancer l'application
+
+**Développement** (deux terminaux) :
+
+```bash
+# Terminal 1 — serveur Laravel
+php artisan serve
+
+# Terminal 2 — assets Vite (hot reload)
+npm run dev
+```
+
+Application accessible sur **http://127.0.0.1:8000**.
+
+**Ou** avec les assets compilés :
+
+```bash
+npm run build
+php artisan serve
+```
+
+> Le serveur web doit pointer sur le dossier `public/` en production.
+
+---
+
+## Comptes de démonstration
+
+Après `migrate --seed` :
+
+| Rôle | Email | Mot de passe |
+|---|---|---|
+| Admin | `admin@lolison.com` | `password` |
+| Client | `client@test.com` | `password` |
+
+---
+
+## Routes principales
+
+| Page | URL |
+|---|---|
+| Accueil | `/` |
+| Boutique / catalogue | `/boutique` |
+| Catégorie | `/categorie/{slug}` |
+| Produit | `/produit/{slug}` |
+| Recherche | `/recherche` |
+| Panier | `/panier` |
+| Commande | `/commander` |
+| Suivi de commande | `/suivi-commande/{numero}` |
+| Mes commandes | `/mes-commandes` |
+| Connexion / inscription | `/login` · `/register` |
+| Administration | `/admin` · `/admin/dashboard` |
+
+---
+
+## Tests
+
+```bash
+php artisan test
+```
+
+La suite s'exécute sur SQLite en mémoire (voir `phpunit.xml`). Elle couvre notamment le parcours
+boutique, le panier, les commandes, l'inventaire et les stocks.
+
+---
+
+## Déploiement en production
+
+1. Pointer la racine web sur `public/`.
+2. Configurer `.env` : `APP_ENV=production`, `APP_DEBUG=false`, `APP_URL` réel, identifiants DB.
+3. Optimiser :
+
+```bash
+composer install --optimize-autoloader --no-dev
+npm ci
+npm run build
+php artisan migrate --force
+php artisan storage:link
+php artisan config:cache
+php artisan route:cache
+php artisan view:cache
+```
+
+---
+
+## Documentation
+
+Le dossier [`docs/`](docs) contient :
+
+- `cahier-des-charges.txt` — description fonctionnelle du projet
+- `PLAN_DE_TEST_LOLISON.md` — plan de test / dossier de recette
+- `commandes.md` — commandes d'installation et de test détaillées
+- `prompt.txt` — brief de développement initial
+- `reference-design-lolison.html` — maquette de référence
+
+---
+
+## Licence
+
+Projet privé — © LOLI'SON GLOBAL. Tous droits réservés.
